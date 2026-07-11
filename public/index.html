@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="剑网3 DPS 在线配装计算器" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="%PUBLIC_URL%/favicon.png" />
+<link rel="apple-touch-icon" href="%PUBLIC_URL%/favicon.png" />
+<link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
+
+<style>
+@font-face{font-family:"MiSans";font-weight:500;src:url("https://static.ws.126.net/163/fontHost/MiSans-Medium.woff2") format("woff2"),url("https://cdn.jsdelivr.net/gh/SpeedyOrc-C/Chinese-Fonts-in-CSS@master/fonts/MiSans/MiSans-Medium.woff2") format("woff2")}
+@font-face{font-family:"MiSans";font-weight:700;src:url("https://static.ws.126.net/163/fontHost/MiSans-Bold.woff2") format("woff2"),url("https://cdn.jsdelivr.net/gh/SpeedyOrc-C/Chinese-Fonts-in-CSS@master/fonts/MiSans/MiSans-Bold.woff2") format("woff2")}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
+
+<title>LAMOTRIGINE - 剑网3 DPS配装计算器</title>
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+  body {
+    font-family: 'Outfit', 'Noto Serif SC', system-ui, -apple-system, sans-serif;
+    background: #b83b4e;
+    color: #f0f0f0;
+    line-height: 1.6;
+    overflow-x: hidden;
+    padding-top: 72px;
+  }
+  a { color: inherit; text-decoration: none; }
+
+  :root {
+    --canvas-deepest: #080808;
+    --canvas-base: #0c0c0c;
+    --canvas-elevated: #111;
+    --canvas-surface: #161616;
+    --text-primary: #f0f0f0;
+    --text-secondary: #9a8a88;
+    --text-faint: #5a4a48;
+    --accent: #c97d55;
+    --accent-hover: #d99970;
+    --hairline: #1c1818;
+    --hairline-strong: #2a2222;
+    --mosaic-max-width: 1280px;
+    --mosaic-aspect: 65 / 25;
+    --mosaic-height: calc(min(100vw, var(--mosaic-max-width)) * 25 / 65);
+  }
+
+  #root {
+    min-height: calc(100dvh - 72px);
+    background: var(--canvas-deepest);
+  }
+
+  /* Page content - covers mosaic like a drawer */
+  .page-content {
+    position: relative;
+    z-index: 2;
+    background: var(--canvas-deepest);
+  }
+
+  /* Header */
+  .site-header {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 1000; height: 72px;
+    display: flex; align-items: center;
+    padding: 0 20px;
+    background: rgba(8,8,8,0.78);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .site-header.scrolled { background: rgba(8,8,8,0.94); border-bottom-color: var(--hairline-strong); }
+  .header-inner { display: flex; align-items: center; height: 100%; max-width: 1280px; width: 100%; margin: 0 auto; }
+  .header-logo { display: flex; align-items: center; flex-shrink: 0; }
+  .header-logo img { height: 32px; width: auto; }
+  .header-spacer { flex: 1; }
+
+  .mobile-toggle { display: none; background: none; border: none; cursor: pointer; padding: 8px; color: #f0f0f0; z-index: 1001; }
+  .mobile-toggle span { display: block; width: 22px; height: 1.5px; background: #f0f0f0; margin: 5px 0; transition: .3s; }
+  .mobile-menu {
+    display: none; position: fixed; inset: 0; z-index: 999;
+    background: rgba(8,8,8,0.97); backdrop-filter: blur(30px);
+    flex-direction: column; align-items: center; justify-content: center; gap: 40px;
+  }
+  .mobile-menu.active { display: flex; }
+  .mobile-menu a { font-size: 20px; font-weight: 400; letter-spacing: 0.04em; color: var(--text-secondary); transition: .25s; }
+  .mobile-menu a:hover { color: var(--text-primary); }
+
+  /* GitHub corner */
+  .github-corner {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 10;
+  }
+  .github-corner:hover .octo-arm {
+    animation: octocat-wave 560ms ease-in-out;
+  }
+  @keyframes octocat-wave {
+    0%, 100% { transform: rotate(0); }
+    20%, 60% { transform: rotate(-25deg); }
+    40%, 80% { transform: rotate(10deg); }
+  }
+
+  /* Footer */
+  .site-footer {
+    border-top: 1px solid var(--hairline);
+    padding: 32px 40px;
+    display: flex; align-items: center; justify-content: space-between;
+    max-width: 1280px; margin: 0 auto;
+  }
+  .footer-left { font-size: 13px; color: var(--text-faint); letter-spacing: 0.06em; }
+
+  /* Mosaic section */
+  .mosaic-spacer {
+    position: relative;
+    z-index: 0;
+    height: var(--mosaic-height);
+  }
+  .mosaic-section {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 1;
+    background: #b83b4e;
+    display: flex;
+    justify-content: center;
+  }
+  .mosaic-inner {
+    position: relative;
+    width: min(100vw, var(--mosaic-max-width));
+    aspect-ratio: var(--mosaic-aspect);
+    overflow: hidden;
+  }
+  .mosaic-inner canvas {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  /* Grain overlay */
+  .grain-overlay {
+    position: fixed; inset: 0; z-index: 2000;
+    pointer-events: none; opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-repeat: repeat; background-size: 200px 200px;
+  }
+
+  @media (max-width: 768px) {
+    body { padding-top: 64px; }
+    #root { min-height: calc(100dvh - 64px); }
+    .site-header { padding: 0 20px; height: 64px; }
+    .header-inner { padding: 0; }
+    .header-spacer { display: none; }
+    .mobile-toggle { display: block; margin-left: auto; }
+    .site-footer { flex-direction: column; gap: 12px; padding: 24px 20px; }
+  }
+  @media (max-width: 860px) {
+    .github-corner { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="grain-overlay" aria-hidden="true"></div>
+
+<header class="site-header" id="siteHeader">
+  <a href="https://github.com/T1CK077/jx3calc" target="_blank" rel="noopener" class="github-corner" aria-label="View source on GitHub">
+    <svg width="72" height="72" viewBox="0 0 250 250" style="position:absolute;top:0;border:0;right:0" aria-hidden="true">
+      <defs>
+        <mask id="github-corner-cutout-jx3calc">
+          <rect width="250" height="250" fill="black"></rect>
+          <path d="m0 0 115 115h15l12 27 108 108V0Z" fill="white"></path>
+          <path d="M128.3 109c-14.5-9.3-9.3-19.4-9.3-19.4 3-6.9 1.5-11 1.5-11-1.3-6.6 2.9-2.3 2.9-2.3 3.9 4.6 2.1 11 2.1 11-2.6 10.3 5.1 14.6 8.9 15.9" fill="black" style="transform-origin:130px 106px" class="octo-arm"></path>
+          <path d="M115 115c-.1.1 3.7 1.5 4.8.4l13.9-13.8c3.2-2.4 6.2-3.2 8.5-3-8.4-10.6-14.7-24.2 1.6-40.6 4.7-4.6 10.2-6.8 15.9-7 .6-1.6 3.5-7.4 11.7-10.9 0 0 4.7 2.4 7.4 16.1 4.3 2.4 8.4 5.6 12.1 9.2 3.6 3.6 6.8 7.8 9.2 12.2 13.7 2.6 16.2 7.3 16.2 7.3-3.6 8.2-9.4 11.1-10.9 11.7-.3 5.8-2.4 11.2-7.1 15.9-16.4 16.4-30 10-40.6 1.6.2 2.8-1 6.8-5 10.8L141 136.5c-1.2 1.2.6 5.4.8 5.3Z" fill="black" class="octo-body"></path>
+        </mask>
+      </defs>
+      <rect width="250" height="250" fill="#fff" mask="url(#github-corner-cutout-jx3calc)"></rect>
+    </svg>
+  </a>
+  <div class="header-inner">
+    <a href="https://lam0.me" class="header-logo" aria-label="Home">
+      <img src="https://lam0.me/imgs/logo/lamotrigine-white.png" alt="LAMOTRIGINE" onerror="this.style.display='none'">
+    </a>
+    <div class="header-spacer"></div>
+    <button class="mobile-toggle" id="mobileToggle" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<nav class="mobile-menu" id="mobileMenu">
+  <a href="https://lam0.me">Home</a>
+  <a href="https://github.com/TICK077" target="_blank" rel="noopener">GitHub</a>
+</nav>
+
+<div class="page-content">
+
+<div id="root"></div>
+
+<footer class="site-footer">
+  <p class="footer-left">Designed with OUTMYMIND</p>
+</footer>
+
+</div>
+
+<div class="mosaic-spacer"></div>
+
+<section class="mosaic-section" id="mosaicSection">
+  <div class="mosaic-inner" id="mosaicInner"></div>
+</section>
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.176.0/build/three.module.js" } }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+const container = document.getElementById('mosaicInner');
+const section = document.getElementById('mosaicSection');
+if (!container || !section) throw new Error('mosaic containers not found');
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#b83b4e');
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+container.appendChild(renderer.domElement);
+
+let cw = 0, ch = 0;
+function resizeRenderer() {
+  const r = container.getBoundingClientRect();
+  cw = Math.round(r.width); ch = Math.round(r.height);
+  renderer.setSize(cw, ch);
+  mat.uniforms.uResolution.value.set(cw, ch);
+  rebuildGrid();
+}
+
+const CELL_ASPECT = 3.0;
+const DENSITY = 1;
+const BASE_ROWS = 18;
+
+function computeGrid() {
+  const scrAspect = cw / Math.max(ch, 1);
+  const rows = Math.round(BASE_ROWS * DENSITY);
+  const cols = Math.round(rows * scrAspect / CELL_ASPECT);
+  return { cols: Math.max(cols, 4), rows: Math.max(rows, 8) };
+}
+
+function makeTextTexture(text) {
+  const c = document.createElement('canvas');
+  const ctx = c.getContext('2d');
+  const fontSize = 600;
+  const scaleX = 1;
+  ctx.font = '700 ' + fontSize + 'px "MiSans", "PingFang SC", "Microsoft YaHei", sans-serif';
+  const m = ctx.measureText(text);
+  const glyphW = Math.ceil(m.actualBoundingBoxLeft + m.actualBoundingBoxRight);
+  const glyphH = Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent);
+  const padX = Math.ceil(glyphW * 0.035);
+  const padY = Math.ceil(glyphH * 0.08);
+  const tw = Math.ceil(glyphW + padX * 2);
+  const th = Math.ceil(glyphH + padY * 2);
+  c.width = tw; c.height = th;
+  ctx.fillStyle = '#100d15';
+  ctx.font = '700 ' + fontSize + 'px "MiSans", "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+  const drawX = (tw / scaleX - glyphW) * 0.5 + m.actualBoundingBoxLeft;
+  const drawY = (th + glyphH) * 0.5 - m.actualBoundingBoxDescent;
+  ctx.save();
+  ctx.scale(scaleX, 1);
+  ctx.fillText(text, drawX, drawY);
+  ctx.restore();
+  const t = new THREE.CanvasTexture(c);
+  t.minFilter = THREE.LinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  return { texture: t, aspect: tw / th };
+}
+
+let texAspect = 2.5;
+const ph = document.createElement('canvas'); ph.width = 2; ph.height = 2;
+let tex = new THREE.CanvasTexture(ph);
+
+let grid = computeGrid();
+let COLS = grid.cols, ROWS = grid.rows;
+let disp = new Float32Array(COLS * ROWS * 4);
+let dispTex = new THREE.DataTexture(disp, COLS, ROWS, THREE.RGBAFormat, THREE.FloatType);
+dispTex.needsUpdate = true;
+
+function rebuildGrid() {
+  grid = computeGrid();
+  COLS = grid.cols; ROWS = grid.rows;
+  disp = new Float32Array(COLS * ROWS * 4);
+  dispTex = new THREE.DataTexture(disp, COLS, ROWS, THREE.RGBAFormat, THREE.FloatType);
+  dispTex.needsUpdate = true;
+  mat.uniforms.uDispTex.value = dispTex;
+  mat.uniforms.uCellCount.value.set(COLS, ROWS);
+}
+
+const vertexShader = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+
+const fragmentShader = [
+  'varying vec2 vUv;',
+  'uniform sampler2D uTextTex;',
+  'uniform float uTexAspect;',
+  'uniform vec2 uResolution;',
+  'uniform vec2 uCellCount;',
+  'uniform sampler2D uDispTex;',
+  'vec2 toTextUV(vec2 uv) {',
+  '  float scrAspect = uResolution.x / uResolution.y;',
+  '  float maxW = 0.95;',
+  '  float maxH = 0.95;',
+  '  float displayScale = 1.1;',
+  '  float w = maxW;',
+  '  float h = w * scrAspect / uTexAspect;',
+  '  if (h > maxH) { h = maxH; w = h * uTexAspect / scrAspect; }',
+  '  w *= displayScale;',
+  '  h *= displayScale;',
+  '  return clamp((uv - vec2((1.0 - w) * 0.5, (1.0 - h) * 0.5)) / vec2(w, h), 0.0, 1.0);',
+  '}',
+  'void main() {',
+  '  vec2 uv = vUv;',
+  '  vec2 cellIdx = floor(uv * uCellCount);',
+  '  vec2 cellUV = (cellIdx + 0.5) / uCellCount;',
+  '  vec2 d = texture2D(uDispTex, cellUV).rg;',
+  '  float alpha0 = texture2D(uTextTex, toTextUV(uv + d)).a;',
+  '  float alpha1 = texture2D(uTextTex, toTextUV(uv + d * 0.4)).a;',
+  '  vec3 bg = vec3(0.722, 0.231, 0.306);',
+  '  vec3 black = vec3(0.04, 0.02, 0.08);',
+  '  vec3 dGray = vec3(0.20, 0.10, 0.14);',
+  '  vec3 color = bg;',
+  '  color = mix(color, dGray, alpha1 * 0.5);',
+  '  color = mix(color, black, alpha0);',
+  '  gl_FragColor = vec4(color, 1.0);',
+  '}'
+].join('\n');
+
+const mat = new THREE.ShaderMaterial({
+  vertexShader,
+  fragmentShader,
+  uniforms: {
+    uTextTex: { value: tex },
+    uTexAspect: { value: texAspect },
+    uResolution: { value: new THREE.Vector2(cw, ch) },
+    uCellCount: { value: new THREE.Vector2(COLS, ROWS) },
+    uDispTex: { value: dispTex },
+  },
+});
+
+const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+scene.add(quad);
+
+new ResizeObserver(resizeRenderer).observe(container);
+resizeRenderer();
+
+function rebuildTexture() {
+  const data = makeTextTexture('LAMO');
+  texAspect = data.aspect;
+  mat.uniforms.uTextTex.value = data.texture;
+  mat.uniforms.uTexAspect.value = texAspect;
+}
+
+const FORCE_RADIUS = 0.24;
+const FORCE_STRENGTH = 0.07;
+const SPRING_K = 0.075;
+
+const mouseUV = new THREE.Vector2(-1, -1);
+const targetUV = new THREE.Vector2(-1, -1);
+const prevUV = new THREE.Vector2(-1, -1);
+let onCanvas = false;
+
+const moveDir = new THREE.Vector2(0, 0);
+const rawDir = new THREE.Vector2(0, 0);
+let mouseSpeed = 0;
+let rawSpeed = 0;
+
+function getCanvasUV(e) {
+  const r = container.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / r.width, y: 1.0 - (e.clientY - r.top) / r.height };
+}
+
+window.addEventListener('mousemove', function(e) {
+  const uv = getCanvasUV(e);
+  const inBounds = uv.x >= 0 && uv.x <= 1 && uv.y >= 0 && uv.y <= 1;
+  if (!inBounds) { onCanvas = false; return; }
+  prevUV.copy(targetUV);
+  targetUV.set(uv.x, uv.y);
+  if (onCanvas) { rawDir.subVectors(targetUV, prevUV); rawSpeed = rawDir.length() * 60; }
+  onCanvas = true;
+});
+window.addEventListener('mouseleave', function() { onCanvas = false; });
+window.addEventListener('touchmove', function(e) {
+  const t = e.touches[0];
+  const uv = getCanvasUV(t);
+  const inBounds = uv.x >= 0 && uv.x <= 1 && uv.y >= 0 && uv.y <= 1;
+  if (!inBounds) { onCanvas = false; return; }
+  prevUV.copy(targetUV);
+  targetUV.set(uv.x, uv.y);
+  if (onCanvas) { rawDir.subVectors(targetUV, prevUV); rawSpeed = rawDir.length() * 60; }
+  onCanvas = true;
+}, { passive: true });
+window.addEventListener('touchend', function() { onCanvas = false; });
+
+function updatePhysics(dt) {
+  if (onCanvas) { mouseUV.lerp(targetUV, 1.0 - Math.exp(-18.0 * dt)); }
+  if (onCanvas && rawDir.lengthSq() > 0) {
+    moveDir.lerp(rawDir.clone().normalize(), 1.0 - Math.exp(-12.0 * dt));
+    mouseSpeed += (rawSpeed - mouseSpeed) * (1.0 - Math.exp(-12.0 * dt));
+    rawDir.set(0, 0); rawSpeed = 0;
+  } else { mouseSpeed *= Math.exp(-8.0 * dt); }
+  const forceDir = moveDir.clone().negate();
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const idx = (r * COLS + c) * 4;
+      let dx = disp[idx], dy = disp[idx + 1];
+      if (onCanvas) {
+        const cellX = (c + 0.5) / COLS;
+        const cellY = (r + 0.5) / ROWS;
+        const distX = cellX - mouseUV.x;
+        const distY = cellY - mouseUV.y;
+        const dist = Math.sqrt(distX * distX + distY * distY);
+        if (dist < FORCE_RADIUS) {
+          const speedScale = mouseSpeed > 0.02 ? 1.0 : 0.2;
+          const strength = FORCE_STRENGTH * speedScale * Math.pow(1.0 - dist / FORCE_RADIUS, 2);
+          dx += forceDir.x * strength;
+          dy += forceDir.y * strength;
+        }
+      }
+      dx *= (1.0 - SPRING_K);
+      dy *= (1.0 - SPRING_K);
+      disp[idx] = dx;
+      disp[idx + 1] = dy;
+    }
+  }
+  dispTex.needsUpdate = true;
+}
+
+const FRAME_INTERVAL = 1000 / 60;
+let lastFrame = 0;
+
+function animate(ts) {
+  requestAnimationFrame(animate);
+  const elapsed = ts - lastFrame;
+  if (elapsed < FRAME_INTERVAL) return;
+  lastFrame = ts - (elapsed % FRAME_INTERVAL);
+  const dt = Math.min(elapsed / 1000, 0.05);
+  updatePhysics(dt);
+  renderer.render(scene, camera);
+}
+
+requestAnimationFrame(animate);
+document.fonts.ready.then(function() { rebuildTexture(); });
+</script>
+
+<script>
+(function(){
+  var h = document.getElementById('siteHeader');
+  window.addEventListener('scroll', function(){ h.classList.toggle('scrolled', window.scrollY > 20) }, {passive:true});
+  var t = document.getElementById('mobileToggle'), m = document.getElementById('mobileMenu');
+  t.addEventListener('click', function(){
+    var o = m.classList.toggle('active'); t.classList.toggle('active');
+    document.body.style.overflow = o ? 'hidden' : '';
+  });
+  var ls = m.querySelectorAll('a');
+  for (var i=0;i<ls.length;i++) ls[i].addEventListener('click',function(){
+    m.classList.remove('active'); t.classList.remove('active'); document.body.style.overflow = '';
+  });
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,101 @@
+html,
+body,
+#root {
+  height: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+
+body {
+  font-family: 'Pingfang SC', 'Microsoft YaHei', STHeiti, Verdana, Arial, Tahoma, sans-serif;
+  font-size: 12px;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: var(--canvas-deepest);
+}
+
+a,
+a:hover,
+a:focus {
+  text-decoration: none;
+}
+
+ul {
+  list-style: none;
+}
+
+input {
+  font-family: 'Pingfang SC', 'Microsoft YaHei', STHeiti, Verdana, Arial, Tahoma, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+*:focus {
+  outline: 0;
+}
+
+p,
+ul {
+  margin-bottom: 0;
+}
+
+.iconfont {
+  font-size: 16px;
+}
+
+.pull-left {
+  float: left;
+}
+
+.pull-right {
+  float: right;
+}
+
+.hide {
+  display: none !important;
+}
+
+.show {
+  display: block !important;
+}
+
+.invisible {
+  visibility: hidden;
+}
+
+.clearfix {
+  zoom: 1;
+}
+
+.clearfix::before {
+  display: table;
+  content: ' ';
+}
+
+.clearfix::after {
+  display: table;
+  clear: both;
+  content: ' ';
+}
+
+.dps-up-color {
+  color: hsl(140, 60%, 40%) !important;
+}
+
+.dps-low-color {
+  color: #f34242 !important;
+}
+
+.cycle-haste-tag {
+  font-family: 'Microsoft JhengHei', sans-serif;
+  padding: 0px 4px;
+  margin: 0px;
+  border-radius: 4px;
+  border: 1px solid #3a3a3a;
+  background: #1a1a1a;
+  color: #8ab4d8;
+}
