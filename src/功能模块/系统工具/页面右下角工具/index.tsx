@@ -1,7 +1,5 @@
 import { App, FloatButton } from 'antd'
 import React, { useState } from 'react'
-import { useAppDispatch } from '@/hooks'
-import { 更新当前引导步骤, 更新新手引导流程状态 } from '@/store/system'
 import { ClearLocalStorage } from '@/工具函数/tools/log'
 import {
   ApiOutlined,
@@ -10,7 +8,6 @@ import {
   SettingOutlined,
   SlidersOutlined,
   ToolOutlined,
-  WindowsOutlined,
 } from '@ant-design/icons'
 
 import 数据迁移 from './数据迁移'
@@ -20,7 +17,6 @@ import 数据统计弹窗 from './数据统计弹窗'
 import styles from './index.module.less'
 
 function 页面右下角工具() {
-  const dispatch = useAppDispatch()
   const [数据迁移弹窗, 设置数据迁移弹窗] = useState<boolean>(false)
   const [网页工具弹窗, 设置网页工具弹窗] = useState(false)
   const [数据统计弹窗展示, 设置数据统计弹窗] = useState(false)
@@ -37,11 +33,6 @@ function 页面右下角工具() {
         ClearLocalStorage()
       },
     })
-  }
-
-  const 开启新手引导 = () => {
-    dispatch(更新新手引导流程状态(true))
-    dispatch(更新当前引导步骤(0))
   }
 
   return (
@@ -83,16 +74,7 @@ function 页面右下角工具() {
           className={styles.floatBtn}
           icon={<QuestionCircleOutlined />}
           description='问题反馈'
-          onClick={() => window?.open('https://www.jx3box.com/bps/79885')}
-        />
-        <FloatButton
-          className={styles.floatBtn}
-          icon={<WindowsOutlined />}
-          description='新手教程'
-          onClick={() => {
-            设置悬浮弹窗展示(false)
-            开启新手引导()
-          }}
+          onClick={() => window?.open('https://github.com/T1CK077/jx3calc/issues')}
         />
         <FloatButton
           className={styles.floatBtn}
